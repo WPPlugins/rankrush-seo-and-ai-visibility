@@ -1,0 +1,123 @@
+/*
+ * RankRush › AI crawlers. wp-admin type and spacing; the accent mirrors the
+ * light-theme --rr-orange-text of the rankrush app (as editor-box.css does).
+ */
+.rankrush-crawlers {
+	--rankrush-brand: #c74e00;   /* --rr-orange-text (light) */
+	--rankrush-bad: #b32d2e;     /* wp-admin red-60 */
+	--rankrush-line: #dcdcde;    /* wp-admin gray-5 */
+	--rankrush-track: #f0f0f1;   /* wp-admin gray-0 */
+}
+
+.rankrush-crawlers__lead {
+	max-width: 760px;
+}
+
+.rankrush-crawlers h2 {
+	margin-top: 28px;
+}
+
+.rankrush-crawlers__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 12px;
+	margin-top: 12px;
+}
+
+.rankrush-crawlers__card,
+.rankrush-crawlers__empty {
+	padding: 16px;
+	background: #fff;
+	border: 1px solid var(--rankrush-line);
+	border-radius: 4px;
+}
+
+.rankrush-crawlers__empty {
+	max-width: 720px;
+	margin-top: 12px;
+}
+
+.rankrush-crawlers__empty h2 {
+	margin-top: 0;
+}
+
+.rankrush-crawlers__label,
+.rankrush-crawlers__hint {
+	display: block;
+	color: #646970;
+}
+
+.rankrush-crawlers__number {
+	display: block;
+	margin: 4px 0;
+	font-size: 28px;
+	line-height: 1.2;
+}
+
+.rankrush-crawlers__chart {
+	display: flex;
+	align-items: flex-end;
+	gap: 2px;
+	height: 120px;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid var(--rankrush-line);
+	border-radius: 4px;
+}
+
+.rankrush-crawlers__bar {
+	display: flex;
+	flex: 1 1 0;
+	align-items: flex-end;
+	height: 100%;
+}
+
+.rankrush-crawlers__bar > span {
+	width: 100%;
+	min-height: 1px;
+	background: var(--rankrush-brand);
+	border-radius: 2px 2px 0 0;
+}
+
+.rankrush-crawlers__axis {
+	display: flex;
+	justify-content: space-between;
+	padding: 4px 12px 0;
+	color: #646970;
+}
+
+.rankrush-crawlers__share {
+	display: block;
+	height: 4px;
+	margin-top: 6px;
+	background: var(--rankrush-track);
+	border-radius: 2px;
+}
+
+.rankrush-crawlers__share > span {
+	display: block;
+	height: 100%;
+	background: var(--rankrush-brand);
+	border-radius: 2px;
+}
+
+.rankrush-crawlers .num {
+	text-align: right;
+	width: 7em;
+}
+
+.rankrush-crawlers td.rankrush-crawlers__page,
+.rankrush-crawlers th.rankrush-crawlers__page {
+	width: 40%;
+	word-break: break-all;
+}
+
+.rankrush-crawlers__warn {
+	color: var(--rankrush-bad);
+	font-weight: 600;
+}
+
+.rankrush-crawlers__foot {
+	margin-top: 24px;
+	color: #646970;
+}

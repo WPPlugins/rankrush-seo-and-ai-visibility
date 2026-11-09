@@ -26,6 +26,8 @@ function rankrush_status() {
 		'front_page_id' => (int) get_option( 'page_on_front' ),
 		'posts_page_id' => (int) get_option( 'page_for_posts' ),
 		'shop_page_id'  => $shop > 0 ? $shop : 0,
+		// The public MCP endpoint for AI agents (0.5.0), or null when it is switched off.
+		'agent_endpoint' => rankrush_agents_enabled() ? rankrush_agent_endpoint_url() : null,
 		// What this version can do, so the app offers only what the site will accept. Each module adds its own key.
 		'features'      => array_values( array_unique( (array) apply_filters( 'rankrush_features', array() ) ) ),
 		// The categories, tags and product categories RankRush revises, and where REST writes them.

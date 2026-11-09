@@ -4,7 +4,7 @@ Tags: seo, geo, ai search, meta description, redirects
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.3
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,8 @@ Every redirect on the site lives in one list under RankRush › Redirects.
 
 AI crawler counts: RankRush counts the requests AI crawlers make to your pages (ChatGPT, Perplexity, Claude, Google, Bing and others), per day, per page, and checks each against the address ranges the bot's company publishes. Only the bot's name, the page path, the day, the status code and that check are kept, for 90 days, in a table in your own database. No IP address and nothing about your human visitors is stored. See them under RankRush › AI crawlers: reads per day, per crawler and per page, and whether each crawler was really who it said.
 
+AI agents (new in 0.5.0): AI assistants and shopping agents can ask your site questions directly, through a read-only MCP endpoint at /wp-json/rankrush/v1/mcp. On a WooCommerce store they can search products, read one product in full and read your shipping and returns policies; on any site they can search your published pages. They only see what any visitor already sees: no cart, no orders, no customer data. Each question is counted under RankRush › AI agents (the question, which assistant asked, the shopper's country and language when the agent says them, and how many results it got), without anything about who asked. An agent that gives the shopper's country also gets whether and how you ship there. You can switch the endpoint off there.
+
 RankRush.ai is made by Rankrush Ltd, the company behind https://rankrush.ai.
 
 Everything above works on its own, without an account. A RankRush account (https://rankrush.ai) adds the other half: it measures whether ChatGPT, Gemini and Google's AI Overviews name your business, and writes the changes for your pages straight into this box.
@@ -41,8 +43,8 @@ This plugin does not call any outside service itself. The checks run in the brow
 
 If you connect the site to a RankRush account (https://rankrush.ai), the RankRush app reads and writes this site through the WordPress REST API, using an Application Password you create for it in your WordPress profile:
 
-* What it reads: your posts, pages, products, categories and tags, the RankRush fields on them, GET /wp-json/rankrush/v1/status (plugin version, WordPress version, which SEO plugin is active, the home, blog and shop page IDs), and GET /wp-json/rankrush/v1/crawlers (the AI crawler counts described above).
-* What it writes: the RankRush fields (SEO title, meta description, focus keyword, related keywords, instructions), draft copies of pages for you to review and publish, redirects, and the list of AI crawlers to count with their published address ranges.
+* What it reads: your posts, pages, products, categories and tags, the RankRush fields on them, GET /wp-json/rankrush/v1/status (plugin version, WordPress version, which SEO plugin is active, the home, blog and shop page IDs), GET /wp-json/rankrush/v1/crawlers (the AI crawler counts described above) and GET /wp-json/rankrush/v1/agents/calls (the AI agent questions described above).
+* What it writes: the RankRush fields (SEO title, meta description, focus keyword, related keywords, instructions), draft copies of pages for you to review and publish, redirects, the list of AI crawlers to count with their published address ranges, and whether the AI agent endpoint is on.
 * When: only when you use RankRush on this site, for example when you send a revision or connect the site.
 
 You can stop it at any time by revoking the Application Password under Users › Profile. Nothing is shared with RankRush if you never connect the site.
@@ -91,6 +93,9 @@ They stop being served while the plugin is off, and come back when you activate 
 5. RankRush › AI crawlers: reads per day, per crawler and per page.
 
 == Changelog ==
+
+= 0.5.0 =
+* AI agents: a read-only MCP endpoint (/wp-json/rankrush/v1/mcp) so AI assistants and shopping agents can search your products and pages, read a product and read your shipping and returns policies. Each question is counted under RankRush › AI agents, where the endpoint can be switched off.
 
 = 0.4.3 =
 * Plugin name: RankRush.ai - SEO and AI Visibility (by Rankrush Ltd, https://rankrush.ai).

@@ -28,3 +28,10 @@ require_once RANKRUSH_DIR . 'includes/crawlers/store.php';
 require_once RANKRUSH_DIR . 'includes/crawlers/log.php';
 require_once RANKRUSH_DIR . 'includes/crawlers/rest.php';
 require_once RANKRUSH_DIR . 'includes/crawlers/admin.php';
+
+require_once RANKRUSH_DIR . 'includes/agents/query.php';
+require_once RANKRUSH_DIR . 'includes/agents/store.php';
+require_once RANKRUSH_DIR . 'includes/agents/tools.php';
+require_once RANKRUSH_DIR . 'includes/agents/mcp.php';
+require_once RANKRUSH_DIR . 'includes/agents/rest.php';
+require_once RANKRUSH_DIR . 'includes/agents/admin.php';

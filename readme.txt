@@ -4,7 +4,7 @@ Tags: seo, geo, ai search, meta description, redirects
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,11 +31,17 @@ AI crawler counts: RankRush counts the requests AI crawlers make to your pages (
 
 AI agents (new in 0.5.0): AI assistants and shopping agents can ask your site questions directly, through a read-only MCP endpoint at /wp-json/rankrush/v1/mcp. On a WooCommerce store they can search products, read one product in full and read your shipping and returns policies; on any site they can search your published pages. They only see what any visitor already sees: no cart, no orders, no customer data. Each question is counted under RankRush › AI agents (the question, which assistant asked, the shopper's country and language when the agent says them, and how many results it got), without anything about who asked. An agent that gives the shopper's country also gets whether and how you ship there. You can switch the endpoint off there.
 
+Site searches (new in 0.6.0): RankRush counts what visitors type into your site's search box, per day, with how many results each search found, so you can see what people look for in their own words and which searches find nothing. Only the cleaned search text (emails and long numbers removed), the browser's language and the counts are kept, for 90 days. Searches by bots and by your own team are not counted. See them under RankRush › Site searches.
+
+AI visits (new in 0.6.0): RankRush counts the people who click through to your site from an AI assistant (ChatGPT, Perplexity, Claude, Gemini, Copilot and others), per day and landing page. A few lines of script on your pages check where the visitor came from and, only when it was an assistant, tell your own site which assistant and which page. Every other visit sends nothing, and no cookie is set. Only the assistant's name, the page path, the day and the count are kept, for 90 days. See them under RankRush › AI visits.
+
+Change history (new in 0.7.0): every page, post, product, custom post type, category, tag and custom taxonomy term gets a RankRush history on its edit screen: every change to its title, slug, content, excerpt, status, name, description and SEO fields (RankRush, Yoast SEO, Rank Math), RankRush revisions sent and published, and redirects pointed at it. Each line says when, who (RankRush, or the person on your site who made it) and what changed, old and new. Kept for a year in your own database.
+
 RankRush.ai is made by Rankrush Ltd, the company behind https://rankrush.ai.
 
 Everything above works on its own, without an account. A RankRush account (https://rankrush.ai) adds the other half: it measures whether ChatGPT, Gemini and Google's AI Overviews name your business, and writes the changes for your pages straight into this box.
 
-All checks run in your browser. The plugin itself never sends anything anywhere.
+All checks run in your browser. The plugin itself never sends anything to RankRush or to any other outside service: everything it counts stays in your own database.
 
 == External services ==
 
@@ -43,7 +49,7 @@ This plugin does not call any outside service itself. The checks run in the brow
 
 If you connect the site to a RankRush account (https://rankrush.ai), the RankRush app reads and writes this site through the WordPress REST API, using an Application Password you create for it in your WordPress profile:
 
-* What it reads: your posts, pages, products, categories and tags, the RankRush fields on them, GET /wp-json/rankrush/v1/status (plugin version, WordPress version, which SEO plugin is active, the home, blog and shop page IDs), GET /wp-json/rankrush/v1/crawlers (the AI crawler counts described above) and GET /wp-json/rankrush/v1/agents/calls (the AI agent questions described above).
+* What it reads: your posts, pages, products, categories and tags, the RankRush fields on them, GET /wp-json/rankrush/v1/status (plugin version, WordPress version, which SEO plugin is active, the home, blog and shop page IDs), GET /wp-json/rankrush/v1/crawlers (the AI crawler counts described above), GET /wp-json/rankrush/v1/agents/calls (the AI agent questions described above), GET /wp-json/rankrush/v1/searches (the site search counts described above), GET /wp-json/rankrush/v1/ai-referrals (the AI visit counts described above) and GET /wp-json/rankrush/v1/changes (the change history described above, including the display name of the person on your site who made each change).
 * What it writes: the RankRush fields (SEO title, meta description, focus keyword, related keywords, instructions), draft copies of pages for you to review and publish, redirects, the list of AI crawlers to count with their published address ranges, and whether the AI agent endpoint is on.
 * When: only when you use RankRush on this site, for example when you send a revision or connect the site.
 
@@ -78,7 +84,15 @@ No. The checks run in your browser. Only a RankRush account you connect yourself
 
 = Does it track my visitors? =
 
-No. The crawler counts only look at requests whose User-Agent names a known AI crawler, and keep the bot's name, the page path, the day, the status code and whether the address matched the bot's published ranges. No IP address, no query string and nothing about human visitors is stored. Pages served from a cache plugin or a CDN never reach WordPress and are not counted. A developer can switch the counting off with the rankrush_log_crawlers filter.
+Not as people. RankRush keeps counts, never visitors: no IP address, no cookie, no session and nothing that tells one visitor from another is stored, and nothing leaves your site.
+
+* AI crawler counts look only at requests whose User-Agent names a known AI crawler, and keep the bot's name, the page path, the day, the status code and whether the address matched the bot's published ranges. Pages served from a cache plugin or a CDN never reach WordPress and are not counted.
+* Site search counts keep the search text (lower case, with email addresses and long numbers removed), the browser's language and how many results it found, added up per day.
+* AI visit counts keep which assistant a visitor came from and the page they landed on, added up per day. The script sends nothing for any other visit; it uses the browser's sessionStorage so a reload is not counted twice.
+
+Everything is kept for 90 days. A developer can switch each count off with the rankrush_log_crawlers, rankrush_log_searches and rankrush_log_ai_visits filters.
+
+The change history is about your own team, not visitors: it names the WordPress user who made each change, as WordPress's own revisions do, and is kept for a year. The rankrush_log_changes filter switches it off.
 
 = What happens to my redirects if I deactivate RankRush? =
 
@@ -93,6 +107,14 @@ They stop being served while the plugin is off, and come back when you activate 
 5. RankRush › AI crawlers: reads per day, per crawler and per page.
 
 == Changelog ==
+
+= 0.7.0 =
+* Change history: a RankRush history on the edit screen of every page, post, product, custom post type and taxonomy term, listing each change to its title, slug, content, SEO fields and status, RankRush revisions and redirects, with when, who (RankRush or the person) and old → new.
+
+= 0.6.0 =
+* Site searches: what visitors type into your search box, per day, with the searches that found nothing, under RankRush › Site searches.
+* AI visits: the people ChatGPT, Perplexity, Claude, Gemini, Copilot and other assistants send to your site, per assistant and landing page, under RankRush › AI visits. Works on cached pages.
+* RankRush › AI agents, Site searches and AI visits show when each question, search or visit last happened, in your site's date and time format, and the two new screens list the most recent first.
 
 = 0.5.0 =
 * AI agents: a read-only MCP endpoint (/wp-json/rankrush/v1/mcp) so AI assistants and shopping agents can search your products and pages, read a product and read your shipping and returns policies. Each question is counted under RankRush › AI agents, where the endpoint can be switched off.

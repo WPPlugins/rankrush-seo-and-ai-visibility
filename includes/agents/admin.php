@@ -29,7 +29,7 @@ function rankrush_render_agents_page() {
 		return;
 	}
 	$enabled = rankrush_agents_enabled();
-	$since   = gmdate( 'Y-m-d', strtotime( gmdate( 'Y-m-d' ) . ' -30 days' ) );
+	$since   = rankrush_days_ago( 30 );
 	$summary = rankrush_agents_ready() ? rankrush_agent_summary( $since ) : array(
 		'total'   => 0,
 		'clients' => array(),
@@ -65,39 +65,62 @@ function rankrush_render_agents_page() {
 		<?php if ( ! $summary['total'] ) : ?>
 			<p><?php esc_html_e( 'No agent has asked this site anything yet.', 'rankrush-seo-and-ai-visibility' ); ?></p>
 		<?php else : ?>
-			<p>
-				<?php
-				/* translators: %s: a number of calls */
-				echo esc_html( sprintf( __( '%s calls.', 'rankrush-seo-and-ai-visibility' ), number_format_i18n( $summary['total'] ) ) );
-				foreach ( $summary['clients'] as $client => $calls ) {
-					echo ' ' . esc_html( $client . ': ' . number_format_i18n( $calls ) );
-				}
-				?>
-			</p>
-			<table class="widefat striped">
-				<thead>
-					<tr>
-						<th><?php esc_html_e( 'Question', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th><?php esc_html_e( 'Tool', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th><?php esc_html_e( 'Country', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th><?php esc_html_e( 'Language', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th><?php esc_html_e( 'Times asked', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th><?php esc_html_e( 'Results', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $summary['top'] as $row ) : ?>
-						<tr>
-							<td><?php echo esc_html( $row['query'] ); ?></td>
-							<td><code><?php echo esc_html( $row['tool'] ); ?></code></td>
-							<td><?php echo esc_html( '' === $row['country'] ? '—' : $row['country'] ); ?></td>
-							<td><?php echo esc_html( '' === $row['language'] ? '—' : $row['language'] ); ?></td>
-							<td><?php echo esc_html( number_format_i18n( $row['calls'] ) ); ?></td>
-							<td><?php echo esc_html( 0 === $row['results'] ? __( 'none found', 'rankrush-seo-and-ai-visibility' ) : number_format_i18n( $row['results'] ) ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
+			<?php
+			/* translators: %s: a number of calls */
+			rankrush_admin_breakdown( sprintf( __( '%s calls.', 'rankrush-seo-and-ai-visibility' ), rankrush_admin_number( $summary['total'] ) ), $summary['clients'] );
+			rankrush_admin_table(
+				array(
+					array(
+						'label' => __( 'Question', 'rankrush-seo-and-ai-visibility' ),
+						'text'  => function ( $row ) {
+							return $row['query'];
+						},
+					),
+					array(
+						'label' => __( 'Tool', 'rankrush-seo-and-ai-visibility' ),
+						'code'  => true,
+						'text'  => function ( $row ) {
+							return $row['tool'];
+						},
+					),
+					array(
+						'label' => __( 'Country', 'rankrush-seo-and-ai-visibility' ),
+						'width' => '6em',
+						'text'  => function ( $row ) {
+							return '' === $row['country'] ? '—' : $row['country'];
+						},
+					),
+					array(
+						'label' => __( 'Language', 'rankrush-seo-and-ai-visibility' ),
+						'width' => '6em',
+						'text'  => function ( $row ) {
+							return '' === $row['language'] ? '—' : $row['language'];
+						},
+					),
+					array(
+						'label' => __( 'Times asked', 'rankrush-seo-and-ai-visibility' ),
+						'num'   => true,
+						'text'  => function ( $row ) {
+							return rankrush_admin_number( $row['calls'] );
+						},
+					),
+					array(
+						'label' => __( 'Results', 'rankrush-seo-and-ai-visibility' ),
+						'num'   => true,
+						'text'  => function ( $row ) {
+							return rankrush_admin_results( $row['results'] );
+						},
+					),
+					array(
+						'label' => __( 'Last asked', 'rankrush-seo-and-ai-visibility' ),
+						'text'  => function ( $row ) {
+							return rankrush_admin_datetime( $row['last_at'] );
+						},
+					),
+				),
+				$summary['top']
+			);
+			?>
 		<?php endif; ?>
 	</div>
 	<?php

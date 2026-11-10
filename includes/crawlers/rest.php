@@ -20,22 +20,16 @@ const RANKRUSH_CRAWLER_PAGE_ROWS = 5000;
 
 function rankrush_rest_crawler_rows( WP_REST_Request $request ) {
 	if ( ! rankrush_crawlers_ready() ) {
-		return new WP_Error( 'rankrush_crawlers_not_ready', __( 'The crawler table is not installed yet. Try again in a minute.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 503 ) );
+		return rankrush_rest_not_ready( 'rankrush_crawlers_not_ready' );
 	}
-	$today  = gmdate( 'Y-m-d' );
-	$oldest = gmdate( 'Y-m-d', strtotime( $today . ' -' . RANKRUSH_CRAWLER_KEEP_DAYS . ' days' ) );
-	$since  = (string) $request->get_param( 'since' );
-	if ( '' === $since ) {
-		$since = gmdate( 'Y-m-d', strtotime( $today . ' -30 days' ) );
-	}
-	$since = max( $since, $oldest );
-	$page  = max( 1, (int) $request->get_param( 'page' ) );
+	$since = rankrush_rest_since( $request, RANKRUSH_CRAWLER_KEEP_DAYS );
+	$page  = rankrush_rest_page( $request );
 	$found = rankrush_crawler_rows( $since, $page, RANKRUSH_CRAWLER_PAGE_ROWS );
 	$bots  = rankrush_crawler_bots();
 	return array(
 		'registry_version' => $bots['version'],
 		'since'            => $since,
-		'through'          => $today,
+		'through'          => gmdate( 'Y-m-d' ),
 		'rows'             => $found['rows'],
 		'next_page'        => $found['more'] ? $page + 1 : null,
 	);
@@ -45,28 +39,9 @@ function rankrush_rest_crawler_registry( WP_REST_Request $request ) {
 	return rankrush_save_crawler_registry( (array) $request->get_json_params() );
 }
 
+rankrush_register_read_route( '/crawlers', 'rankrush_rest_crawler_rows' );
+
 function rankrush_register_crawler_routes() {
-	register_rest_route(
-		'rankrush/v1',
-		'/crawlers',
-		array(
-			'methods'             => 'GET',
-			'callback'            => 'rankrush_rest_crawler_rows',
-			'permission_callback' => function () {
-				return current_user_can( 'edit_posts' );
-			},
-			'args'                => array(
-				'since' => array(
-					'type'    => 'string',
-					'pattern' => '^\d{4}-\d{2}-\d{2}$',
-				),
-				'page'  => array(
-					'type'    => 'integer',
-					'minimum' => 1,
-				),
-			),
-		)
-	);
 	register_rest_route(
 		'rankrush/v1',
 		'/crawlers/registry',
@@ -81,12 +56,4 @@ function rankrush_register_crawler_routes() {
 }
 add_action( 'rest_api_init', 'rankrush_register_crawler_routes' );
 
-add_filter(
-	'rankrush_features',
-	function ( $features ) {
-		if ( rankrush_crawlers_ready() ) {
-			$features[] = 'crawlers';
-		}
-		return $features;
-	}
-);
+rankrush_add_feature( 'crawlers', 'rankrush_crawlers_ready' );

@@ -20,21 +20,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function rankrush_log_crawler_hit() {
-	if ( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || empty( $_SERVER['HTTP_USER_AGENT'] ) ) {
+	if ( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+		return;
+	}
+	$user_agent = rankrush_server_value( 'HTTP_USER_AGENT' );
+	if ( '' === $user_agent ) {
 		return;
 	}
 	$registry = rankrush_crawler_bots();
-	$bot      = rankrush_crawler_match( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), $registry['bots'] );
+	$bot      = rankrush_ua_match( $user_agent, $registry['bots'] );
 	if ( '' === $bot || ! rankrush_crawlers_ready() || ! apply_filters( 'rankrush_log_crawlers', true ) ) {
 		return;
 	}
-	$ip = (string) apply_filters( 'rankrush_crawler_client_ip', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
-	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- reduced to a bare path by rankrush_crawler_path() and written through $wpdb->prepare(); sanitize_text_field() would strip its %-escapes.
-	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
+	$ip = (string) apply_filters( 'rankrush_crawler_client_ip', rankrush_server_value( 'REMOTE_ADDR' ) );
 	rankrush_record_crawler_hit(
 		gmdate( 'Y-m-d' ),
 		$bot,
-		rankrush_crawler_path( $uri ),
+		rankrush_request_path( rankrush_request_uri() ),
 		rankrush_crawler_status_class( http_response_code() ),
 		rankrush_crawler_verify( $ip, rankrush_crawler_ranges( $bot ) )
 	);

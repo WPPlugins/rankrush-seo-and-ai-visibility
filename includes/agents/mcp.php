@@ -160,19 +160,19 @@ function rankrush_mcp_handle( WP_REST_Request $request ) {
 			}
 			if ( apply_filters( 'rankrush_log_agent_calls', true ) ) {
 				// Country and language only when the agent sends them (any tool may); else the language from Accept-Language, marked as such.
-				$language      = rankrush_agent_language( isset( $args['language'] ) ? $args['language'] : '' );
+				$language      = rankrush_language_tag( isset( $args['language'] ) ? $args['language'] : '' );
 				$language_from = '' === $language ? '' : 'agent';
 				if ( '' === $language ) {
-					$language      = rankrush_agent_header_language( (string) $request->get_header( 'accept_language' ) );
+					$language      = rankrush_header_language( (string) $request->get_header( 'accept_language' ) );
 					$language_from = '' === $language ? '' : 'header';
 				}
 				rankrush_record_agent_call(
 					$name,
 					rankrush_agent_request_client( $request ),
-					rankrush_agent_clean_query( $ran['query'] ),
+					rankrush_clean_text( $ran['query'] ),
 					rankrush_agent_filters( $args ),
 					$ran['results'],
-					rankrush_agent_country( isset( $args['country'] ) ? $args['country'] : '' ),
+					rankrush_country_code( isset( $args['country'] ) ? $args['country'] : '' ),
 					$language,
 					$language_from
 				);

@@ -19,22 +19,16 @@ const RANKRUSH_AGENT_PAGE_ROWS = 5000;
 
 function rankrush_rest_agent_calls( WP_REST_Request $request ) {
 	if ( ! rankrush_agents_ready() ) {
-		return new WP_Error( 'rankrush_agents_not_ready', __( 'The agent calls table is not installed yet. Try again in a minute.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 503 ) );
+		return rankrush_rest_not_ready( 'rankrush_agents_not_ready' );
 	}
-	$today  = gmdate( 'Y-m-d' );
-	$oldest = gmdate( 'Y-m-d', strtotime( $today . ' -' . RANKRUSH_AGENT_KEEP_DAYS . ' days' ) );
-	$since  = (string) $request->get_param( 'since' );
-	if ( '' === $since ) {
-		$since = gmdate( 'Y-m-d', strtotime( $today . ' -30 days' ) );
-	}
-	$since = max( $since, $oldest );
-	$page  = max( 1, (int) $request->get_param( 'page' ) );
+	$since = rankrush_rest_since( $request, RANKRUSH_AGENT_KEEP_DAYS );
+	$page  = rankrush_rest_page( $request );
 	$found = rankrush_agent_rows( $since, $page, RANKRUSH_AGENT_PAGE_ROWS );
 	return array(
 		'endpoint'  => rankrush_agent_endpoint_url(),
 		'enabled'   => rankrush_agents_enabled(),
 		'since'     => $since,
-		'through'   => $today,
+		'through'   => gmdate( 'Y-m-d' ),
 		'rows'      => $found['rows'],
 		'next_page' => $found['more'] ? $page + 1 : null,
 	);
@@ -52,30 +46,11 @@ function rankrush_rest_agent_settings( WP_REST_Request $request ) {
 	);
 }
 
+rankrush_register_read_route( '/agents/calls', 'rankrush_rest_agent_calls' );
+
 add_action(
 	'rest_api_init',
 	function () {
-		register_rest_route(
-			'rankrush/v1',
-			'/agents/calls',
-			array(
-				'methods'             => 'GET',
-				'callback'            => 'rankrush_rest_agent_calls',
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
-				},
-				'args'                => array(
-					'since' => array(
-						'type'    => 'string',
-						'pattern' => '^\d{4}-\d{2}-\d{2}$',
-					),
-					'page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-				),
-			)
-		);
 		register_rest_route(
 			'rankrush/v1',
 			'/agents/settings',
@@ -90,12 +65,4 @@ add_action(
 	}
 );
 
-add_filter(
-	'rankrush_features',
-	function ( $features ) {
-		if ( rankrush_agents_ready() ) {
-			$features[] = 'agents';
-		}
-		return $features;
-	}
-);
+rankrush_add_feature( 'agents', 'rankrush_agents_ready' );

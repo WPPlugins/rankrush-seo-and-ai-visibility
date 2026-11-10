@@ -10,7 +10,7 @@
  *   - after RANKRUSH_CRAWLER_DAY_ROWS new rows in one day, further new paths
  *     that day are counted under the path '*' (a bot probing thousands of
  *     missing pages cannot grow the table without limit);
- *   - the path is capped at 400 characters (rankrush_crawler_path()).
+ *   - the path is capped at 400 characters (rankrush_request_path()).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -63,15 +63,13 @@ function rankrush_install_crawlers() {
  *
  * @param string $day      Y-m-d, UTC.
  * @param string $bot      Registry token.
- * @param string $path     rankrush_crawler_path() of the request.
+ * @param string $path     rankrush_request_path() of the request.
  * @param int    $status   rankrush_crawler_status_class() of the response.
  * @param int    $verified RANKRUSH_CRAWLER_VERIFIED / _NOT_VERIFIED / _UNKNOWN.
  */
 function rankrush_record_crawler_hit( $day, $bot, $path, $status, $verified ) {
 	global $wpdb;
-	$today = get_option( RANKRUSH_CRAWLER_DAY_OPTION );
-	$today = is_array( $today ) && isset( $today['day'], $today['rows'] ) && $today['day'] === $day ? $today : null;
-	if ( $today && $today['rows'] >= RANKRUSH_CRAWLER_DAY_ROWS ) {
+	if ( rankrush_log_full( RANKRUSH_CRAWLER_DAY_OPTION, RANKRUSH_CRAWLER_DAY_ROWS ) ) {
 		$path = RANKRUSH_CRAWLER_OVERFLOW_PATH;
 	}
 	$now      = gmdate( 'Y-m-d H:i:s' );
@@ -91,19 +89,9 @@ function rankrush_record_crawler_hit( $day, $bot, $path, $status, $verified ) {
 		)
 	);
 	// 1 = a new row, 2 = an existing row counted up.
-	if ( 1 !== $affected ) {
-		return;
+	if ( 1 === $affected ) {
+		rankrush_log_new_row( RANKRUSH_CRAWLER_DAY_OPTION, rankrush_crawler_table(), 'day', RANKRUSH_CRAWLER_KEEP_DAYS );
 	}
-	if ( ! $today ) {
-		// The first new row of the day: start the day's count and drop what is past keeping.
-		$today = array(
-			'day'  => $day,
-			'rows' => 0,
-		);
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', rankrush_crawler_table(), gmdate( 'Y-m-d', strtotime( $day . ' -' . RANKRUSH_CRAWLER_KEEP_DAYS . ' days' ) ) ) );
-	}
-	++$today['rows'];
-	update_option( RANKRUSH_CRAWLER_DAY_OPTION, $today, false );
 }
 
 /**
@@ -123,10 +111,9 @@ function rankrush_crawler_rows( $since, $page, $per_page ) {
 		),
 		ARRAY_A
 	);
-	$found = is_array( $found ) ? $found : array();
-	$more  = count( $found ) > $per_page;
+	$found = rankrush_rows_page( $found, $per_page );
 	$rows  = array();
-	foreach ( array_slice( $found, 0, $per_page ) as $row ) {
+	foreach ( $found['rows'] as $row ) {
 		$rows[] = array(
 			'day'      => $row['day'],
 			'bot'      => $row['bot'],
@@ -138,7 +125,7 @@ function rankrush_crawler_rows( $since, $page, $per_page ) {
 	}
 	return array(
 		'rows' => $rows,
-		'more' => $more,
+		'more' => $found['more'],
 	);
 }
 

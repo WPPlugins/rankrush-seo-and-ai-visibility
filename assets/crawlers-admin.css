@@ -112,7 +112,8 @@
 	word-break: break-all;
 }
 
-.rankrush-crawlers__warn {
+.rankrush-crawlers__warn,
+.rankrush-table__warn {
 	color: var(--rankrush-bad);
 	font-weight: 600;
 }

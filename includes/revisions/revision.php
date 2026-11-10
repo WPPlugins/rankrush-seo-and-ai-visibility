@@ -84,8 +84,8 @@ function rankrush_keep_blanks_draft( $data, $postarr ) {
 }
 add_filter( 'wp_insert_post_data', 'rankrush_keep_blanks_draft', 10, 2 );
 
-/** The original a copy was just published over, in this request (for the classic editor's redirect). */
-$GLOBALS['rankrush_published_over'] = 0;
+// The original a copy was just published over, in this request (for the classic editor's redirect): request state
+// revisions.published_over (core/state.php).
 
 /**
  * A RankRush copy was published: write it over the original, stamp the
@@ -102,6 +102,8 @@ function rankrush_publish_over_original( $post_id, $post ) {
 		return;
 	}
 	$running = true;
+	/** A RankRush revision is being put in place: what follows is RankRush's change, whoever pressed Publish. */
+	do_action( 'rankrush_revision_publishing', 'post', $original->post_type, $original_id );
 
 	wp_update_post(
 		wp_slash(
@@ -139,9 +141,14 @@ function rankrush_publish_over_original( $post_id, $post ) {
 			)
 		)
 	);
+	/**
+	 * The revision is in place. Every rankrush_revision_publishing is closed by exactly one of
+	 * rankrush_revision_published or rankrush_revision_publish_failed.
+	 */
+	do_action( 'rankrush_revision_published', 'post', $original->post_type, $original_id, sprintf( 'draft #%d', (int) $post_id ) );
 	wp_trash_post( $post_id );
 
-	$GLOBALS['rankrush_published_over'] = $original_id;
+	rankrush_state( 'revisions.published_over', $original_id );
 	set_transient(
 		'rankrush_notice_' . get_current_user_id(),
 		array( 'success', __( 'RankRush revision published over this page. RankRush is tracking whether it lands.', 'rankrush-seo-and-ai-visibility' ) ),
@@ -153,7 +160,7 @@ add_action( 'wp_after_insert_post', 'rankrush_publish_over_original', 10, 2 );
 
 /** Classic editor: after Publish, open the original (the copy is in the trash now). */
 function rankrush_redirect_to_original( $location ) {
-	$original_id = (int) $GLOBALS['rankrush_published_over'];
+	$original_id = (int) rankrush_state( 'revisions.published_over' );
 	if ( ! $original_id ) {
 		return $location;
 	}

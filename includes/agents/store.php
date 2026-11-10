@@ -9,7 +9,7 @@
  *     row of each day;
  *   - after RANKRUSH_AGENT_DAY_ROWS new rows in one day, further new questions
  *     that day are counted under the query '*';
- *   - the question is cleaned and capped by rankrush_agent_clean_query().
+ *   - the question is cleaned and capped by rankrush_clean_text().
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -65,11 +65,11 @@ function rankrush_install_agents() {
  *
  * @param string $tool    Tool name.
  * @param string $client  rankrush_agent_client() token.
- * @param string $query   rankrush_agent_clean_query() text ('' for tools without a question).
+ * @param string $query   rankrush_clean_text() text ('' for tools without a question).
  * @param string $filters rankrush_agent_filters() JSON.
  * @param int    $results  How many results the call returned (the latest call's count is kept).
- * @param string $country  rankrush_agent_country() ('' when the agent sent none).
- * @param string $language rankrush_agent_language() or rankrush_agent_header_language() ('' when unknown).
+ * @param string $country  rankrush_country_code() ('' when the agent sent none).
+ * @param string $language rankrush_language_tag() or rankrush_header_language() ('' when unknown).
  * @param string $language_from 'agent' (a tool argument), 'header' (Accept-Language) or ''.
  */
 function rankrush_record_agent_call( $tool, $client, $query, $filters, $results, $country = '', $language = '', $language_from = '' ) {
@@ -77,10 +77,8 @@ function rankrush_record_agent_call( $tool, $client, $query, $filters, $results,
 	if ( ! rankrush_agents_ready() ) {
 		return;
 	}
-	$day   = gmdate( 'Y-m-d' );
-	$today = get_option( RANKRUSH_AGENT_DAY_OPTION );
-	$today = is_array( $today ) && isset( $today['day'], $today['rows'] ) && $today['day'] === $day ? $today : null;
-	if ( $today && $today['rows'] >= RANKRUSH_AGENT_DAY_ROWS ) {
+	$day = gmdate( 'Y-m-d' );
+	if ( rankrush_log_full( RANKRUSH_AGENT_DAY_OPTION, RANKRUSH_AGENT_DAY_ROWS ) ) {
 		$query    = RANKRUSH_AGENT_OVERFLOW_QUERY;
 		$filters  = '{}';
 		$country  = '';
@@ -110,18 +108,9 @@ function rankrush_record_agent_call( $tool, $client, $query, $filters, $results,
 		)
 	);
 	// 1 = a new row, 2 = an existing row counted up.
-	if ( 1 !== $affected ) {
-		return;
+	if ( 1 === $affected ) {
+		rankrush_log_new_row( RANKRUSH_AGENT_DAY_OPTION, rankrush_agent_table(), 'day', RANKRUSH_AGENT_KEEP_DAYS );
 	}
-	if ( ! $today ) {
-		$today = array(
-			'day'  => $day,
-			'rows' => 0,
-		);
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', rankrush_agent_table(), gmdate( 'Y-m-d', strtotime( $day . ' -' . RANKRUSH_AGENT_KEEP_DAYS . ' days' ) ) ) );
-	}
-	++$today['rows'];
-	update_option( RANKRUSH_AGENT_DAY_OPTION, $today, false );
 }
 
 /**
@@ -141,10 +130,9 @@ function rankrush_agent_rows( $since, $page, $per_page ) {
 		),
 		ARRAY_A
 	);
-	$found = is_array( $found ) ? $found : array();
-	$more  = count( $found ) > $per_page;
+	$found = rankrush_rows_page( $found, $per_page );
 	$rows  = array();
-	foreach ( array_slice( $found, 0, $per_page ) as $row ) {
+	foreach ( $found['rows'] as $row ) {
 		$filters = json_decode( (string) $row['filters'], true );
 		$rows[]  = array(
 			'day'     => $row['day'],
@@ -162,14 +150,15 @@ function rankrush_agent_rows( $since, $page, $per_page ) {
 	}
 	return array(
 		'rows' => $rows,
-		'more' => $more,
+		'more' => $found['more'],
 	);
 }
+
 /**
  * The admin screen's numbers from $since on: calls per assistant and the most
  * asked questions. The same rows the app reads, added up; nothing scored.
  *
- * @return array { total, clients: [client => calls], top: [{ tool, query, country, language, calls, results }] }
+ * @return array { total, clients: [client => calls], top: [{ tool, query, country, language, calls, results, last_at }] }
  */
 function rankrush_agent_summary( $since, $limit = 50 ) {
 	global $wpdb;
@@ -177,7 +166,7 @@ function rankrush_agent_summary( $since, $limit = 50 ) {
 	$clients = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT client, SUM(calls) AS calls FROM %i WHERE day >= %s GROUP BY client ORDER BY calls DESC', $table, $since ), ARRAY_A );
 	$top     = (array) $wpdb->get_results(
 		$wpdb->prepare(
-			'SELECT tool, query, country, language, SUM(calls) AS calls, MAX(results) AS results FROM %i WHERE day >= %s AND query <> %s GROUP BY tool, query, country, language ORDER BY calls DESC LIMIT %d',
+			'SELECT tool, query, country, language, SUM(calls) AS calls, MAX(results) AS results, MAX(last_at) AS last_at FROM %i WHERE day >= %s AND query <> %s GROUP BY tool, query, country, language ORDER BY calls DESC LIMIT %d',
 			$table,
 			$since,
 			'',
@@ -202,6 +191,7 @@ function rankrush_agent_summary( $since, $limit = 50 ) {
 			'language' => $row['language'],
 			'calls'    => (int) $row['calls'],
 			'results'  => (int) $row['results'],
+			'last_at'  => $row['last_at'],
 		);
 	}
 	return $out;

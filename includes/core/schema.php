@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const RANKRUSH_DB_VERSION = '0.5.0';
+const RANKRUSH_DB_VERSION = '0.7.0';
 
 /** True when the installed schema is at least $version. */
 function rankrush_db_at_least( $version ) {
@@ -35,6 +35,9 @@ function rankrush_install_schema() {
 	$installed = rankrush_install_redirects();
 	$installed = rankrush_install_crawlers() && $installed;
 	$installed = rankrush_install_agents() && $installed;
+	$installed = rankrush_install_searches() && $installed;
+	$installed = rankrush_install_referrals() && $installed;
+	$installed = rankrush_install_changes() && $installed;
 	if ( $installed ) {
 		update_option( 'rankrush_db_version', RANKRUSH_DB_VERSION );
 	}

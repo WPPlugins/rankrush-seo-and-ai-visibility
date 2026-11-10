@@ -38,20 +38,6 @@ function rankrush_add_crawlers_page() {
 // After Redirects (priority 10), so Redirects stays the menu's first screen.
 add_action( 'admin_menu', 'rankrush_add_crawlers_page', 11 );
 
-/** A stored path as a link on this site (paths keep the install's sub folder, so it goes on the host). */
-function rankrush_crawler_path_url( $path ) {
-	$home = wp_parse_url( home_url() );
-	$port = isset( $home['port'] ) ? ':' . $home['port'] : '';
-	return $home['scheme'] . '://' . $home['host'] . $port . $path;
-}
-
-function rankrush_crawler_ago( $gmt ) {
-	if ( ! $gmt ) {
-		return '—';
-	}
-	/* translators: %s: a time span, e.g. "3 hours" */
-	return sprintf( __( '%s ago', 'rankrush-seo-and-ai-visibility' ), human_time_diff( strtotime( $gmt . ' UTC' ) ) );
-}
 
 function rankrush_render_crawlers_page() {
 	if ( ! current_user_can( 'edit_others_posts' ) ) {
@@ -63,8 +49,8 @@ function rankrush_render_crawlers_page() {
 	$paged   = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
 	// phpcs:enable
 	$days    = in_array( $days, array( 7, 30, 90 ), true ) ? $days : 30;
-	$today   = gmdate( 'Y-m-d' );
-	$since   = gmdate( 'Y-m-d', strtotime( $today . ' -' . ( $days - 1 ) . ' days' ) );
+	$today   = rankrush_days_ago( 0 );
+	$since   = rankrush_days_ago( $days - 1 );
 	$ready   = rankrush_crawlers_ready();
 	$data    = $ready ? rankrush_crawler_summary( $since ) : null;
 	$counted = $data && $data['total'] > 0;
@@ -141,50 +127,47 @@ function rankrush_render_crawlers_page() {
 			<div class="rankrush-crawlers__chart" role="img" aria-label="<?php esc_attr_e( 'AI crawler reads per day', 'rankrush-seo-and-ai-visibility' ); ?>">
 				<?php
 				for ( $i = $days - 1; $i >= 0; $i-- ) :
-					$day  = gmdate( 'Y-m-d', strtotime( $today . ' -' . $i . ' days' ) );
+					$day  = rankrush_days_ago( $i );
 					$hits = isset( $data['days'][ $day ] ) ? $data['days'][ $day ] : 0;
 					/* translators: 1: date, 2: number of reads */
-					$tip = sprintf( __( '%1$s: %2$s reads', 'rankrush-seo-and-ai-visibility' ), date_i18n( get_option( 'date_format' ), strtotime( $day ) ), number_format_i18n( $hits ) );
+					$tip = sprintf( __( '%1$s: %2$s reads', 'rankrush-seo-and-ai-visibility' ), rankrush_local_day( $day ), rankrush_admin_number( $hits ) );
 					?>
 					<span class="rankrush-crawlers__bar" title="<?php echo esc_attr( $tip ); ?>"><span style="height:<?php echo esc_attr( (string) round( 100 * $hits / $max, 1 ) ); ?>%"></span></span>
 				<?php endfor; ?>
 			</div>
 			<div class="rankrush-crawlers__axis">
-				<span><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $since ) ) ); ?></span>
-				<span><?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $today ) ) ); ?></span>
+				<span><?php echo esc_html( rankrush_local_day( $since ) ); ?></span>
+				<span><?php echo esc_html( rankrush_local_day( $today ) ); ?></span>
 			</div>
 
 			<h2><?php esc_html_e( 'By crawler', 'rankrush-seo-and-ai-visibility' ); ?></h2>
-			<table class="wp-list-table widefat fixed striped">
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'Crawler', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Reads', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Pages', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Verified', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Not verified', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Not checked', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Last read', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $data['bots'] as $row ) : ?>
-						<?php $share = round( 100 * $row['hits'] / $data['total'] ); ?>
-						<tr>
-							<td>
-								<strong><?php echo esc_html( $row['bot'] ); ?></strong>
-								<span class="rankrush-crawlers__share"><span style="width:<?php echo esc_attr( (string) $share ); ?>%"></span></span>
-							</td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $row['hits'] ) ); ?></td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $row['pages'] ) ); ?></td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $row['verified'] ) ); ?></td>
-							<td class="num<?php echo $row['not_verified'] ? ' rankrush-crawlers__warn' : ''; ?>"><?php echo esc_html( number_format_i18n( $row['not_verified'] ) ); ?></td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $row['unknown'] ) ); ?></td>
-							<td><?php echo esc_html( rankrush_crawler_ago( $row['last_at'] ) ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
+			<?php
+			$total = (int) $data['total'];
+			rankrush_admin_table(
+				array(
+					array(
+						'label'  => __( 'Crawler', 'rankrush-seo-and-ai-visibility' ),
+						'render' => function ( $row ) use ( $total ) {
+							$share = $total ? round( 100 * $row['hits'] / $total ) : 0;
+							echo '<strong>' . esc_html( $row['bot'] ) . '</strong>';
+							echo '<span class="rankrush-crawlers__share"><span style="width:' . esc_attr( (string) $share ) . '%"></span></span>';
+						},
+					),
+					rankrush_admin_count_column( __( 'Reads', 'rankrush-seo-and-ai-visibility' ), 'hits' ),
+					rankrush_admin_count_column( __( 'Pages', 'rankrush-seo-and-ai-visibility' ), 'pages' ),
+					rankrush_admin_count_column( __( 'Verified', 'rankrush-seo-and-ai-visibility' ), 'verified' ),
+					rankrush_admin_count_column( __( 'Not verified', 'rankrush-seo-and-ai-visibility' ), 'not_verified', true ),
+					rankrush_admin_count_column( __( 'Not checked', 'rankrush-seo-and-ai-visibility' ), 'unknown' ),
+					array(
+						'label' => __( 'Last read', 'rankrush-seo-and-ai-visibility' ),
+						'text'  => function ( $row ) {
+							return rankrush_time_ago( $row['last_at'] );
+						},
+					),
+				),
+				$data['bots']
+			);
+			?>
 			<p class="description"><?php esc_html_e( 'Verified: the request came from an address the crawler\'s company publishes. Not verified: it did not, so something else used that crawler\'s name. Not checked: no published addresses for that crawler yet, or the site sits behind a proxy or CDN.', 'rankrush-seo-and-ai-visibility' ); ?></p>
 
 			<?php
@@ -198,15 +181,7 @@ function rankrush_render_crawlers_page() {
 				),
 				admin_url( 'admin.php' )
 			);
-			$pages    = (int) ceil( $listing['total'] / $per_page );
-			$paging   = $pages > 1 ? paginate_links(
-				array(
-					'base'    => add_query_arg( 'paged', '%#%', $base ) . '#pages',
-					'format'  => '',
-					'current' => min( $paged, $pages ),
-					'total'   => $pages,
-				)
-			) : '';
+			$paging   = rankrush_admin_paging( $listing['total'], $per_page, $paged, $base . '#pages' );
 			/* translators: %s: number of pages */
 			$count_text = sprintf( _n( '%s page', '%s pages', $listing['total'], 'rankrush-seo-and-ai-visibility' ), number_format_i18n( $listing['total'] ) );
 			?>
@@ -220,44 +195,31 @@ function rankrush_render_crawlers_page() {
 					<?php submit_button( __( 'Search pages', 'rankrush-seo-and-ai-visibility' ), '', '', false ); ?>
 				</p>
 			</form>
-			<div class="tablenav top">
-				<div class="tablenav-pages"><span class="displaying-num"><?php echo esc_html( $count_text ); ?></span> <?php echo wp_kses_post( (string) $paging ); ?></div>
-				<br class="clear" />
-			</div>
-			<table class="wp-list-table widefat fixed striped">
-				<thead>
-					<tr>
-						<th scope="col" class="rankrush-crawlers__page"><?php esc_html_e( 'Page', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Reads', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Crawlers', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col" class="num"><?php esc_html_e( 'Errors', 'rankrush-seo-and-ai-visibility' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Last read', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php if ( ! $listing['rows'] ) : ?>
-						<tr><td colspan="5"><?php esc_html_e( 'No page matches that search.', 'rankrush-seo-and-ai-visibility' ); ?></td></tr>
-					<?php endif; ?>
-					<?php foreach ( $listing['rows'] as $row ) : ?>
-						<tr>
-							<td class="rankrush-crawlers__page">
-								<?php if ( RANKRUSH_CRAWLER_OVERFLOW_PATH === $row['path'] ) : ?>
-									<em><?php esc_html_e( 'Other pages (past 5,000 new pages in one day)', 'rankrush-seo-and-ai-visibility' ); ?></em>
-								<?php else : ?>
-									<a href="<?php echo esc_url( rankrush_crawler_path_url( $row['path'] ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $row['path'] ); ?></a>
-								<?php endif; ?>
-							</td>
-							<td class="num"><?php echo esc_html( number_format_i18n( $row['hits'] ) ); ?></td>
-							<td><?php echo esc_html( $row['bots'] ); ?></td>
-							<td class="num<?php echo $row['errors'] ? ' rankrush-crawlers__warn' : ''; ?>"><?php echo esc_html( number_format_i18n( $row['errors'] ) ); ?></td>
-							<td><?php echo esc_html( rankrush_crawler_ago( $row['last_at'] ) ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-			<?php if ( $paging ) : ?>
-				<div class="tablenav bottom"><div class="tablenav-pages"><?php echo wp_kses_post( $paging ); ?></div></div>
-			<?php endif; ?>
+			<?php
+			rankrush_admin_tablenav( $paging, $count_text );
+			rankrush_admin_table(
+				array(
+					array_merge( rankrush_admin_path_column( __( 'Page', 'rankrush-seo-and-ai-visibility' ), RANKRUSH_CRAWLER_OVERFLOW_PATH ), array( 'class' => 'rankrush-crawlers__page' ) ),
+					rankrush_admin_count_column( __( 'Reads', 'rankrush-seo-and-ai-visibility' ), 'hits' ),
+					array(
+						'label' => __( 'Crawlers', 'rankrush-seo-and-ai-visibility' ),
+						'text'  => function ( $row ) {
+							return $row['bots'];
+						},
+					),
+					rankrush_admin_count_column( __( 'Errors', 'rankrush-seo-and-ai-visibility' ), 'errors', true ),
+					array(
+						'label' => __( 'Last read', 'rankrush-seo-and-ai-visibility' ),
+						'text'  => function ( $row ) {
+							return rankrush_time_ago( $row['last_at'] );
+						},
+					),
+				),
+				$listing['rows'],
+				__( 'No page matches that search.', 'rankrush-seo-and-ai-visibility' )
+			);
+			rankrush_admin_tablenav( $paging );
+			?>
 			<p class="description"><?php esc_html_e( 'Every page AI crawlers read in this period, most-read first. Errors: reads that got a 4xx or 5xx answer (a missing page, a server error), so the crawler saw nothing.', 'rankrush-seo-and-ai-visibility' ); ?></p>
 		<?php endif; ?>
 

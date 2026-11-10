@@ -10,7 +10,7 @@
  *
  * Plain WordPress admin markup on purpose (a wp-list-table styled table, no
  * script), so it looks like the rest of wp-admin and works without a build.
- * Everything it changes goes through includes/redirects/redirects.php.
+ * Everything it changes goes through includes/redirects/.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -127,83 +127,88 @@ function rankrush_render_redirects_page() {
 		<?php
 		/* translators: %s: number of redirects */
 		$count_text = sprintf( _n( '%s redirect', '%s redirects', $total, 'rankrush-seo-and-ai-visibility' ), number_format_i18n( $total ) );
-		$pages      = (int) ceil( $total / $per_page );
-		$paging     = $pages > 1 ? paginate_links(
+		$paging     = rankrush_admin_paging( $total, $per_page, $paged, rankrush_redirects_page_url( array( 's' => $search ) ) );
+		$items      = array_map(
+			function ( $row ) {
+				return rankrush_redirect_item( $row, true );
+			},
+			$rows
+		);
+		rankrush_admin_tablenav( $paging, $count_text );
+		rankrush_admin_table(
 			array(
-				'base'    => add_query_arg( 'paged', '%#%', rankrush_redirects_page_url( array( 's' => $search ) ) ),
-				'format'  => '',
-				'current' => $paged,
-				'total'   => $pages,
-			)
-		) : '';
+				array(
+					'label'  => __( 'From', 'rankrush-seo-and-ai-visibility' ),
+					'render' => 'rankrush_render_redirect_from',
+				),
+				array(
+					'label'  => __( 'To', 'rankrush-seo-and-ai-visibility' ),
+					'render' => 'rankrush_render_redirect_to',
+				),
+				array(
+					'label' => __( 'Reason', 'rankrush-seo-and-ai-visibility' ),
+					'width' => '9em',
+					'text'  => function ( $item ) use ( $reasons ) {
+						return $reasons[ $item['reason'] ] ?? $item['reason'];
+					},
+				),
+				array_merge( rankrush_admin_count_column( __( 'Hits', 'rankrush-seo-and-ai-visibility' ), 'hits' ), array( 'width' => '5em' ) ),
+				array(
+					'label' => __( 'Last hit', 'rankrush-seo-and-ai-visibility' ),
+					'width' => '11em',
+					'text'  => function ( $item ) {
+						return $item['last_hit'] ? rankrush_local_datetime( $item['last_hit'] ) : '—';
+					},
+				),
+				array(
+					'label' => __( 'Created', 'rankrush-seo-and-ai-visibility' ),
+					'width' => '11em',
+					'text'  => function ( $item ) {
+						return rankrush_local_datetime( $item['at'] );
+					},
+				),
+			),
+			$items,
+			'' !== $search ? __( 'No redirect matches that search.', 'rankrush-seo-and-ai-visibility' ) : __( 'No redirects yet.', 'rankrush-seo-and-ai-visibility' )
+		);
+		rankrush_admin_tablenav( $paging );
 		?>
-		<div class="tablenav top">
-			<div class="tablenav-pages"><span class="displaying-num"><?php echo esc_html( $count_text ); ?></span> <?php echo wp_kses_post( (string) $paging ); ?></div>
-			<br class="clear" />
-		</div>
-
-		<table class="wp-list-table widefat fixed striped">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'From', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'To', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					<th scope="col" style="width:9em"><?php esc_html_e( 'Reason', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					<th scope="col" style="width:5em"><?php esc_html_e( 'Hits', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					<th scope="col" style="width:11em"><?php esc_html_e( 'Last hit', 'rankrush-seo-and-ai-visibility' ); ?></th>
-					<th scope="col" style="width:11em"><?php esc_html_e( 'Created', 'rankrush-seo-and-ai-visibility' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php if ( ! $rows ) : ?>
-					<tr><td colspan="6"><?php echo esc_html( '' !== $search ? __( 'No redirect matches that search.', 'rankrush-seo-and-ai-visibility' ) : __( 'No redirects yet.', 'rankrush-seo-and-ai-visibility' ) ); ?></td></tr>
-				<?php endif; ?>
-				<?php foreach ( $rows as $row ) : ?>
-					<?php
-					$item   = rankrush_redirect_item( $row, true );
-					$delete = wp_nonce_url(
-						add_query_arg(
-							array(
-								'action' => 'rankrush_redirect_delete',
-								'id'     => $item['id'],
-							),
-							admin_url( 'admin-post.php' )
-						),
-						'rankrush_redirect_delete_' . $item['id']
-					);
-					$title  = $item['target']['title'];
-					?>
-					<tr>
-						<td>
-							<a href="<?php echo esc_url( $item['url'] ); ?>" target="_blank" rel="noopener">/<?php echo esc_html( $item['source'] ); ?></a>
-							<div class="row-actions">
-								<span class="delete"><a class="submitdelete" href="<?php echo esc_url( $delete ); ?>" onclick="return window.confirm('<?php echo esc_js( __( 'Delete this redirect? Its address will show a 404 again (a merged page stays a draft).', 'rankrush-seo-and-ai-visibility' ) ); ?>');"><?php esc_html_e( 'Delete', 'rankrush-seo-and-ai-visibility' ); ?></a></span>
-							</div>
-						</td>
-						<td>
-							<?php if ( '' !== $item['target']['url'] ) : ?>
-								<a href="<?php echo esc_url( $item['target']['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $title ? $title : $item['target']['url'] ); ?></a>
-								<?php if ( '' !== $title ) : ?>
-									<br /><span class="description"><?php echo esc_html( $item['target']['url'] ); ?></span>
-								<?php endif; ?>
-							<?php else : ?>
-								<?php echo esc_html( '' !== $title ? $title : __( '(deleted)', 'rankrush-seo-and-ai-visibility' ) ); ?>
-								<br /><span class="description"><?php esc_html_e( 'Not published: this redirect does nothing until it is.', 'rankrush-seo-and-ai-visibility' ); ?></span>
-							<?php endif; ?>
-						</td>
-						<td><?php echo esc_html( $reasons[ $item['reason'] ] ?? $item['reason'] ); ?></td>
-						<td><?php echo esc_html( number_format_i18n( $item['hits'] ) ); ?></td>
-						<td><?php echo esc_html( $item['last_hit'] ? get_date_from_gmt( $item['last_hit'], 'Y-m-d H:i' ) : '—' ); ?></td>
-						<td><?php echo esc_html( get_date_from_gmt( $item['at'], 'Y-m-d H:i' ) ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-
-		<?php if ( $paging ) : ?>
-			<div class="tablenav bottom"><div class="tablenav-pages"><?php echo wp_kses_post( $paging ); ?></div></div>
-		<?php endif; ?>
 	</div>
 	<?php
+}
+
+/** The From cell: the redirected address, and Delete. */
+function rankrush_render_redirect_from( $item ) {
+	$delete = wp_nonce_url(
+		add_query_arg(
+			array(
+				'action' => 'rankrush_redirect_delete',
+				'id'     => $item['id'],
+			),
+			admin_url( 'admin-post.php' )
+		),
+		'rankrush_redirect_delete_' . $item['id']
+	);
+	?>
+	<a href="<?php echo esc_url( $item['url'] ); ?>" target="_blank" rel="noopener">/<?php echo esc_html( $item['source'] ); ?></a>
+	<div class="row-actions">
+		<span class="delete"><a class="submitdelete" href="<?php echo esc_url( $delete ); ?>" onclick="return window.confirm('<?php echo esc_js( __( 'Delete this redirect? Its address will show a 404 again (a merged page stays a draft).', 'rankrush-seo-and-ai-visibility' ) ); ?>');"><?php esc_html_e( 'Delete', 'rankrush-seo-and-ai-visibility' ); ?></a></span>
+	</div>
+	<?php
+}
+
+/** The To cell: where it goes, or why it does nothing yet. */
+function rankrush_render_redirect_to( $item ) {
+	$title = $item['target']['title'];
+	if ( '' !== $item['target']['url'] ) {
+		echo '<a href="' . esc_url( $item['target']['url'] ) . '" target="_blank" rel="noopener">' . esc_html( '' !== $title ? $title : $item['target']['url'] ) . '</a>';
+		if ( '' !== $title ) {
+			echo '<br /><span class="description">' . esc_html( $item['target']['url'] ) . '</span>';
+		}
+		return;
+	}
+	echo esc_html( '' !== $title ? $title : __( '(deleted)', 'rankrush-seo-and-ai-visibility' ) );
+	echo '<br /><span class="description">' . esc_html__( 'Not published: this redirect does nothing until it is.', 'rankrush-seo-and-ai-visibility' ) . '</span>';
 }
 
 function rankrush_redirects_page_done( $type, $message ) {

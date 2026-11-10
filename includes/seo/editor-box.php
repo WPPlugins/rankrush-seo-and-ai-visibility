@@ -81,7 +81,7 @@ function rankrush_render_box( $post ) {
 	$guidance  = json_decode( (string) get_post_meta( $post->ID, RANKRUSH_META_GUIDANCE, true ), true );
 	$inherited = rankrush_inherited_seo( $post );
 	$builder   = rankrush_builder( $post->ID );
-	$modified  = strtotime( $post->post_modified_gmt . ' UTC' );
+	$modified  = rankrush_gmt_timestamp( $post->post_modified_gmt );
 	$shop      = rankrush_is_shop_page( $post->ID );
 
 	$config = array(
@@ -97,7 +97,7 @@ function rankrush_render_box( $post ) {
 		'mode'            => $shop ? 'shop' : 'page',
 		'modifiedDaysAgo' => ( 'auto-draft' === $post->post_status || ! $modified ) ? null : (int) floor( ( time() - $modified ) / DAY_IN_SECONDS ),
 	);
-	// Competing pages already merged here (includes/redirects/redirects.php), and how the box asks for more.
+	// Competing pages already merged here (includes/redirects/), and how the box asks for more.
 	// Slug and manual redirects to this page are not the competing pages, so they do not count.
 	$redirected_keys = array();
 	foreach ( rankrush_redirects_to( $post->ID, 'post', 'merge' ) as $r ) {

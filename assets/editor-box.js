@@ -328,7 +328,7 @@
 
   function redirectsCall(method, body) {
     var url = config.redirects.url + (method === 'DELETE' ? '?target=' + encodeURIComponent(config.postId) : '');
-    return fetch(url, {
+    return fetch(url, { // structure-ok: the site's own REST API, as the logged-in editor, with a nonce.
       method: method,
       credentials: 'same-origin',
       headers: { 'X-WP-Nonce': config.redirects.nonce, 'Content-Type': 'application/json' },

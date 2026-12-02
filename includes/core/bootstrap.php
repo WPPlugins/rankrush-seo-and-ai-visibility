@@ -73,3 +73,6 @@ require_once RANKRUSH_DIR . 'includes/changes/store.php';
 require_once RANKRUSH_DIR . 'includes/changes/log.php';
 require_once RANKRUSH_DIR . 'includes/changes/box.php';
 require_once RANKRUSH_DIR . 'includes/changes/rest.php';
+
+require_once RANKRUSH_DIR . 'includes/sitemap/match.php';
+require_once RANKRUSH_DIR . 'includes/sitemap/sitemap.php';

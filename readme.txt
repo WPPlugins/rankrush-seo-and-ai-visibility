@@ -4,7 +4,7 @@ Tags: seo, geo, ai search, meta description, redirects
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,8 @@ Site searches (new in 0.6.0): RankRush counts what visitors type into your site'
 AI visits (new in 0.6.0): RankRush counts the people who click through to your site from an AI assistant (ChatGPT, Perplexity, Claude, Gemini, Copilot and others), per day and landing page. A few lines of script on your pages check where the visitor came from and, only when it was an assistant, tell your own site which assistant and which page. Every other visit sends nothing, and no cookie is set. Only the assistant's name, the page path, the day and the count are kept, for 90 days. See them under RankRush › AI visits.
 
 Change history (new in 0.7.0): every page, post, product, custom post type, category, tag and custom taxonomy term gets a RankRush history on its edit screen: every change to its title, slug, content, excerpt, status, name, description and SEO fields (RankRush, Yoast SEO, Rank Math), RankRush revisions sent and published, and redirects pointed at it. Each line says when, who (RankRush, or the person on your site who made it) and what changed, old and new. Kept for a year in your own database.
+
+Sitemap (new in 0.8.0): your sitemap at /sitemap.xml, named in robots.txt, with the date each page last changed so search engines and AI crawlers see what is new. It is WordPress's own sitemap (the old /wp-sitemap.xml address keeps working), so nothing extra is built or stored. When Yoast SEO, Rank Math or another SEO plugin makes the sitemap, RankRush leaves theirs alone.
 
 RankRush.ai is made by Rankrush Ltd, the company behind https://rankrush.ai.
 
@@ -107,6 +109,10 @@ They stop being served while the plugin is off, and come back when you activate 
 5. RankRush › AI crawlers: reads per day, per crawler and per page.
 
 == Changelog ==
+
+= 0.8.0 =
+* Sitemap: /sitemap.xml serves your sitemap (WordPress's own, /wp-sitemap.xml keeps working), robots.txt points to it, and every page in it carries the date it last changed. Steps aside when an SEO plugin makes the sitemap.
+* The RankRush admin menu shows the RankRush "R" logo instead of a generic chart icon.
 
 = 0.7.0 =
 * Change history: a RankRush history on the edit screen of every page, post, product, custom post type and taxonomy term, listing each change to its title, slug, content, SEO fields and status, RankRush revisions and redirects, with when, who (RankRush or the person) and old → new.

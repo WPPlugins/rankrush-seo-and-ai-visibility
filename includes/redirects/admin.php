@@ -22,6 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 const RANKRUSH_MENU           = 'rankrush';
 const RANKRUSH_REDIRECTS_PAGE = 'rankrush-redirects';
 
+// The menu icon: the RankRush "R" mark (the app's favicon), as a base64 SVG. WordPress repaints its fill in the
+// admin colour scheme's icon colour (grey, white when hovered or open), like every other menu icon.
+const RANKRUSH_MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yLjE0IDAgNTYgNTYiPjxwYXRoIGZpbGw9ImJsYWNrIiBkPSJNMzYuNDQsMzguNDhjLjI0LS4wNi40OC0uMTEuNzEtLjE3LDguMzgtMi4xNiwxNC41Ny05Ljc4LDE0LjU3LTE4Ljg0QzUxLjcyLDkuMDEsNDMuNDkuNDgsMzMuMTUuMDJjLS4wNy0uMDItLjE1LS4wMi0uMjItLjAySDEuODJDLjgxLDAsMCwuODEsMCwxLjgydjkuMjRjMCwxLjAxLjgxLDEuODIsMS44MiwxLjgyaDMwLjQ0YzMuOTIsMCw3LjEsMi4wOSw3LjEsNi41OSwwLDQuMTYtMy4xOCw2LjYxLTcuMSw2LjYxaC0xNS42MnMtLjAzLDAtLjA0LDBoLTEuMXMwLDAsMCwwaC0xLjU2cy02LjA4LjAyLTYuMDguMDJjLS41NiwwLS45OS41My0xLjEzLjg2LS4yMS41LS4wMy45NC4zMywxLjQzbDIwLjI0LDI2LjRjLjYxLjc5LDEuMjEsMS4yMiwyLjI1LDEuMjJoMTAuODJjLjUtLjAyLjk2LS40MSwxLjEyLS43NC4yMi0uNDMuMjUtLjk3LS4wNy0xLjM5bC0xMS4wMi0xNC40Ni0uMzUtLjQ2aDIuMjFjMS40NCwwLDIuODQtLjE3LDQuMTktLjQ3WiIvPjwvc3ZnPg==';
+
 function rankrush_add_redirects_page() {
 	add_menu_page(
 		__( 'RankRush', 'rankrush-seo-and-ai-visibility' ),
@@ -29,7 +33,7 @@ function rankrush_add_redirects_page() {
 		'edit_others_posts',
 		RANKRUSH_MENU,
 		'rankrush_render_redirects_page',
-		'dashicons-chart-line',
+		RANKRUSH_MENU_ICON,
 		81 // Just after Settings (80).
 	);
 	add_submenu_page(

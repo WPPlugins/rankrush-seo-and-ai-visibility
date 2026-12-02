@@ -44,12 +44,6 @@ function rankrush_redirects_table() {
 	return $wpdb->prefix . 'rankrush_redirects';
 }
 
-/** A URL's path as the lookup key: lower case, decoded, no leading or trailing slash, '' for the home page. */
-function rankrush_redirect_key( $url ) {
-	$path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
-	return strtolower( trim( rawurldecode( $path ), '/' ) );
-}
-
 /** The full URL of a path key on this site (keys keep the install's sub folder, so it is added to the host, not to home_url()). */
 function rankrush_key_url( $key ) {
 	return rankrush_path_url( user_trailingslashit( '/' . $key ) );
@@ -262,7 +256,7 @@ function rankrush_query_redirects( $search = '', $page = 1, $per_page = 50 ) {
 		return array( (array) $rows, $total );
 	}
 	// An address typed with its domain or slashes matches its path key.
-	$needle = preg_match( '#^https?://#i', $search ) ? rankrush_redirect_key( $search ) : strtolower( trim( $search, '/' ) );
+	$needle = preg_match( '#^https?://#i', $search ) ? rankrush_path_key( $search ) : strtolower( trim( $search, '/' ) );
 	$like   = '%' . $wpdb->esc_like( $needle ) . '%';
 	$total  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE source LIKE %s OR target_url LIKE %s', $table, $like, $like ) );
 	$rows   = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE source LIKE %s OR target_url LIKE %s ORDER BY id DESC LIMIT %d OFFSET %d', $table, $like, $like, $per_page, $offset ) );

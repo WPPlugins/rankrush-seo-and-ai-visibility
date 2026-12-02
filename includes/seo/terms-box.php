@@ -111,7 +111,7 @@ function rankrush_render_term_box( $term, $taxonomy ) {
 		'screen'          => 'term',
 		'permalink'       => rankrush_term_permalink_template( $term ),
 		'siteName'        => get_bloginfo( 'name' ),
-		'siteHost'        => wp_parse_url( home_url(), PHP_URL_HOST ),
+		'siteHost'        => rankrush_home_host(),
 		'separator'       => $separator,
 		'inheritedTitle'  => $inherited['title'],
 		'inheritedDesc'   => $inherited['description'],
@@ -140,6 +140,9 @@ function rankrush_render_term_box( $term, $taxonomy ) {
 					'desc_placeholder'  => $inherited['description'],
 					'slug'              => null,
 					'notice'            => '',
+					'note'              => function () use ( $term, $guidance ) {
+						rankrush_render_page_note( rankrush_page_note( 'term', $term->term_id ), ! empty( $guidance ) );
+					},
 					'before'            => function () use ( $term ) {
 						rankrush_render_term_revision( $term );
 					},

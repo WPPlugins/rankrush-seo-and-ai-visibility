@@ -20,8 +20,8 @@ function rankrush_post_address_changed( $post_id, $after, $before ) {
 	if ( 'publish' !== $after->post_status || ! in_array( $after->post_type, rankrush_post_types(), true ) || ! rankrush_redirects_ready() ) {
 		return;
 	}
-	$new = rankrush_redirect_key( get_permalink( $after ) );
-	$old = 'publish' === $before->post_status ? rankrush_redirect_key( get_permalink( $before ) ) : '';
+	$new = rankrush_path_key( get_permalink( $after ) );
+	$old = 'publish' === $before->post_status ? rankrush_path_key( get_permalink( $before ) ) : '';
 	if ( 'publish' === $before->post_status && $old === $new ) {
 		return;
 	}
@@ -42,7 +42,7 @@ add_action( 'post_updated', 'rankrush_post_address_changed', 10, 3 );
 /** A new post published straight away: its address is live. */
 function rankrush_new_post_address( $post_id, $post, $update ) {
 	if ( ! $update && 'publish' === $post->post_status && in_array( $post->post_type, rankrush_post_types(), true ) ) {
-		rankrush_delete_redirect_source( rankrush_redirect_key( get_permalink( $post ) ) );
+		rankrush_delete_redirect_source( rankrush_path_key( get_permalink( $post ) ) );
 	}
 }
 add_action( 'wp_insert_post', 'rankrush_new_post_address', 10, 3 );
@@ -66,7 +66,7 @@ function rankrush_term_before_edit( $term_id, $taxonomy ) {
 	foreach ( $ids as $id ) {
 		$link = get_term_link( $id, $taxonomy );
 		if ( ! is_wp_error( $link ) ) {
-			$before[ $id ] = rankrush_redirect_key( $link );
+			$before[ $id ] = rankrush_path_key( $link );
 		}
 	}
 	rankrush_state( 'redirects.term_keys.' . $taxonomy, $before );
@@ -81,7 +81,7 @@ function rankrush_term_after_edit( $term_id, $tt_id, $taxonomy ) {
 	}
 	foreach ( $before as $id => $old ) {
 		$link = get_term_link( (int) $id, $taxonomy );
-		$new  = is_wp_error( $link ) ? '' : rankrush_redirect_key( $link );
+		$new  = is_wp_error( $link ) ? '' : rankrush_path_key( $link );
 		if ( '' === $new || $new === $old ) {
 			continue;
 		}
@@ -103,7 +103,7 @@ function rankrush_new_term_address( $term_id, $tt_id, $taxonomy ) {
 	if ( in_array( $taxonomy, rankrush_taxonomies(), true ) ) {
 		$link = get_term_link( (int) $term_id, $taxonomy );
 		if ( ! is_wp_error( $link ) ) {
-			rankrush_delete_redirect_source( rankrush_redirect_key( $link ) );
+			rankrush_delete_redirect_source( rankrush_path_key( $link ) );
 		}
 	}
 }

@@ -87,7 +87,7 @@ function rankrush_render_box( $post ) {
 	$config = array(
 		'permalink'       => rankrush_permalink_template( $post ),
 		'siteName'        => get_bloginfo( 'name' ),
-		'siteHost'        => wp_parse_url( home_url(), PHP_URL_HOST ),
+		'siteHost'        => rankrush_home_host(),
 		'separator'       => apply_filters( 'document_title_separator', '-' ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own filter, read so the preview matches the live title.
 		'inheritedTitle'  => $inherited['title'],
 		'inheritedDesc'   => $inherited['description'],
@@ -101,7 +101,7 @@ function rankrush_render_box( $post ) {
 	// Slug and manual redirects to this page are not the competing pages, so they do not count.
 	$redirected_keys = array();
 	foreach ( rankrush_redirects_to( $post->ID, 'post', 'merge' ) as $r ) {
-		$redirected_keys[ rankrush_redirect_key( $r['url'] ) ] = true;
+		$redirected_keys[ rankrush_path_key( $r['url'] ) ] = true;
 	}
 	$config['postId']    = $post->ID;
 	$config['redirects'] = array(
@@ -138,6 +138,9 @@ function rankrush_render_box( $post ) {
 			'desc_placeholder'  => $inherited['description'],
 			'slug'              => $post->post_name,
 			'notice'            => $notice,
+			'note'              => function () use ( $post, $guidance ) {
+				rankrush_render_page_note( rankrush_page_note( 'post', $post->ID ), ! empty( $guidance ) );
+			},
 			'guidance'          => function () use ( $post, $guidance, $redirected_keys ) {
 				rankrush_render_post_guidance( $post, $guidance, $redirected_keys );
 			},
@@ -155,6 +158,7 @@ function rankrush_render_box( $post ) {
  *     config, title, description, keyword, keywords, title_placeholder, desc_placeholder,
  *     slug      string, or null when the screen has its own slug field (a term's #slug),
  *     notice    why some checks are off ('' for none),
+ *     note      callable printing the page's note from RankRush (status line + its Actions card, notes.php), or absent,
  *     before    callable printing a section above the fields (a term's waiting revision), or absent,
  *     guidance  callable printing the From RankRush section, or absent.
  * }
@@ -170,6 +174,9 @@ function rankrush_render_box_markup( $args ) {
 	<div class="rankrush" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
 
 		<?php
+		if ( ! empty( $args['note'] ) ) {
+			call_user_func( $args['note'] );
+		}
 		if ( ! empty( $args['before'] ) ) {
 			call_user_func( $args['before'] );
 		}
@@ -268,13 +275,13 @@ function rankrush_render_post_guidance( $post, $guidance, $redirected_keys ) {
 								$page_id = url_to_postid( $url );
 								$edit    = ( $page_id && current_user_can( 'edit_post', $page_id ) ) ? get_edit_post_link( $page_id, 'raw' ) : '';
 								?>
-								<li data-redirect-key="<?php echo esc_attr( rankrush_redirect_key( $url ) ); ?>">
+								<li data-redirect-key="<?php echo esc_attr( rankrush_path_key( $url ) ); ?>">
 									<span class="rankrush-link-action"><?php echo esc_html( $action_labels[ $link['action'] ?? 'merge' ] ?? $action_labels['merge'] ); ?></span>
 									<a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $label ? $label : $url ); ?></a>
 									<?php if ( $edit ) : ?>
 										<a class="rankrush-link-edit" href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Edit', 'rankrush-seo-and-ai-visibility' ); ?></a>
 									<?php endif; ?>
-									<span class="rankrush-redirected"<?php echo isset( $redirected_keys[ rankrush_redirect_key( $url ) ] ) ? '' : ' hidden'; ?>>&#10003; <?php esc_html_e( 'Redirected here', 'rankrush-seo-and-ai-visibility' ); ?></span>
+									<span class="rankrush-redirected"<?php echo isset( $redirected_keys[ rankrush_path_key( $url ) ] ) ? '' : ' hidden'; ?>>&#10003; <?php esc_html_e( 'Redirected here', 'rankrush-seo-and-ai-visibility' ); ?></span>
 								</li>
 							<?php endforeach; ?>
 						</ul>
@@ -296,7 +303,7 @@ function rankrush_render_post_guidance( $post, $guidance, $redirected_keys ) {
 						?>
 						<?php if ( 'merge' === $kind && $merge_urls && 'publish' === $post->post_status && current_user_can( 'edit_post', $post->ID ) ) : ?>
 							<p class="rankrush-redirect-actions" data-urls="<?php echo esc_attr( wp_json_encode( $merge_urls ) ); ?>">
-								<button type="button" class="button rankrush-redirect"<?php echo count( array_intersect_key( $redirected_keys, array_flip( array_map( 'rankrush_redirect_key', $merge_urls ) ) ) ) === count( $merge_urls ) ? ' hidden' : ''; ?>>
+								<button type="button" class="button rankrush-redirect"<?php echo count( array_intersect_key( $redirected_keys, array_flip( array_map( 'rankrush_path_key', $merge_urls ) ) ) ) === count( $merge_urls ) ? ' hidden' : ''; ?>>
 									<?php
 									/* translators: %d: number of competing pages */
 									echo esc_html( sprintf( _n( 'Redirect %d page here', 'Redirect these %d pages here', count( $merge_urls ), 'rankrush-seo-and-ai-visibility' ), count( $merge_urls ) ) );

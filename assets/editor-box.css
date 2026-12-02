@@ -313,3 +313,15 @@
 .rankrush-discard {
 	color: var(--rankrush-bad);
 }
+
+/* The page's note from RankRush (includes/seo/notes.php): the status line and this week's card, above the fields. */
+.rankrush-note__status {
+	margin: 0 0 8px;
+	padding: 8px 10px;
+	border-left: 3px solid var(--rankrush-good);
+	background: #f6f7f7;
+}
+
+.rankrush-note__card {
+	margin: 4px 0;
+}

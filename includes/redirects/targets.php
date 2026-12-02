@@ -28,7 +28,7 @@ function rankrush_post_key( $post ) {
 		return '';
 	}
 	if ( 'publish' === $post->post_status ) {
-		return rankrush_redirect_key( get_permalink( $post ) );
+		return rankrush_path_key( get_permalink( $post ) );
 	}
 	// get_permalink() of a draft is ?p=<id>; the 'sample' filter makes it build the pretty address (as get_sample_permalink() does).
 	$sample              = clone $post;
@@ -40,7 +40,7 @@ function rankrush_post_key( $post ) {
 			$sample->post_name = $desired;
 		}
 	}
-	return '' === $sample->post_name ? '' : rankrush_redirect_key( get_permalink( $sample ) );
+	return '' === $sample->post_name ? '' : rankrush_path_key( get_permalink( $sample ) );
 }
 
 /** Where a target is live now: its URL, or '' when it is not (an unpublished post, a deleted term). */
@@ -66,7 +66,7 @@ function rankrush_target_key( $target ) {
 		return rankrush_post_key( (int) $target['id'] );
 	}
 	$live = rankrush_target_live_url( $target );
-	return '' === $live ? '' : rankrush_redirect_key( $live );
+	return '' === $live ? '' : rankrush_path_key( $live );
 }
 
 /**
@@ -120,7 +120,7 @@ function rankrush_follow( $target, $seen ) {
  * address wins). A target that is itself redirected away is left as it is:
  * the chain is followed when someone visits.
  *
- * @param string $source        Path key (rankrush_redirect_key()).
+ * @param string $source        Path key (rankrush_path_key()).
  * @param array  $target        { type: post|term|url, id, taxonomy, url }.
  * @param string $reason        merge | slug | manual.
  * @param int    $source_object For merge: the post set to draft, so Undo can republish it.
@@ -131,7 +131,7 @@ function rankrush_insert_redirect( $source, $target, $reason, $source_object = 0
 		return new WP_Error( 'rankrush_db', __( 'The RankRush redirects table is not ready yet. Reload the page and try again.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 503 ) );
 	}
 	$source = strtolower( trim( (string) $source, '/' ) );
-	if ( '' === $source || rankrush_redirect_key( home_url( '/' ) ) === $source ) {
+	if ( '' === $source || rankrush_path_key( home_url( '/' ) ) === $source ) {
 		return new WP_Error( 'rankrush_home', __( 'The home page cannot be redirected.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 400 ) );
 	}
 	if ( mb_strlen( $source ) > 400 ) {
@@ -217,28 +217,6 @@ function rankrush_target_title( $target ) {
 	return '';
 }
 
-/** The term a URL of this site is the archive of, or null. Matches the last path segment as a slug, then the whole address. */
-function rankrush_url_to_term( $url ) {
-	$key  = rankrush_redirect_key( $url );
-	$slug = basename( $key );
-	if ( '' === $slug ) {
-		return null;
-	}
-	foreach ( rankrush_taxonomies() as $taxonomy ) {
-		// Slugs are stored percent-encoded (lower case) when they hold non-ASCII letters.
-		foreach ( array_unique( array( $slug, strtolower( rawurlencode( $slug ) ) ) ) as $candidate ) {
-			$term = get_term_by( 'slug', $candidate, $taxonomy );
-			if ( $term instanceof WP_Term ) {
-				$link = get_term_link( $term );
-				if ( ! is_wp_error( $link ) && rankrush_redirect_key( $link ) === $key ) {
-					return $term;
-				}
-			}
-		}
-	}
-	return null;
-}
-
 /** A path ("old-page", "/shop/old") or a URL of this site → path key, or a WP_Error. A bare path is relative to the site's home. */
 function rankrush_address_key( $address ) {
 	$address = trim( (string) $address );
@@ -249,9 +227,9 @@ function rankrush_address_key( $address ) {
 		if ( ! rankrush_is_this_site( $address ) ) {
 			return new WP_Error( 'rankrush_not_this_site', __( 'Only addresses on this site can be redirected.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 400 ) );
 		}
-		return rankrush_redirect_key( $address );
+		return rankrush_path_key( $address );
 	}
-	return rankrush_redirect_key( home_url( '/' . ltrim( $address, '/' ) ) );
+	return rankrush_path_key( home_url( '/' . ltrim( $address, '/' ) ) );
 }
 
 /**
@@ -285,7 +263,7 @@ function rankrush_add_manual_redirect( $source, $target ) {
 			'manual'
 		);
 	}
-	$term = rankrush_url_to_term( $target );
+	$term = rankrush_url_to_term( $target, rankrush_taxonomies() );
 	if ( $term ) {
 		return rankrush_insert_redirect(
 			$key,

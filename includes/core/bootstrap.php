@@ -28,6 +28,7 @@ require_once RANKRUSH_DIR . 'includes/core/status.php';
 require_once RANKRUSH_DIR . 'includes/seo/meta.php';
 require_once RANKRUSH_DIR . 'includes/seo/editor-box.php';
 require_once RANKRUSH_DIR . 'includes/seo/head.php';
+require_once RANKRUSH_DIR . 'includes/seo/notes.php';
 require_once RANKRUSH_DIR . 'includes/revisions/revision.php';
 
 require_once RANKRUSH_DIR . 'includes/redirects/store.php';

@@ -35,7 +35,7 @@ function rankrush_serve_redirect() {
 	if ( is_admin() || ! rankrush_redirects_ready() || ! rankrush_nothing_live_here() ) {
 		return;
 	}
-	$key = rankrush_redirect_key( rankrush_request_uri() );
+	$key = rankrush_path_key( rankrush_request_uri() );
 	$row = '' === $key ? null : rankrush_redirect_by_source( $key );
 	if ( ! $row ) {
 		return;

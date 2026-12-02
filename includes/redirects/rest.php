@@ -51,14 +51,14 @@ function rankrush_rest_add_redirects( WP_REST_Request $request ) {
 	if ( '' === $live ) {
 		return new WP_Error( 'rankrush_target', __( 'The page to keep must be published first.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 400 ) );
 	}
-	$target_key = rankrush_redirect_key( $live );
-	$home_key   = rankrush_redirect_key( home_url( '/' ) );
+	$target_key = rankrush_path_key( $live );
+	$home_key   = rankrush_path_key( home_url( '/' ) );
 	$done       = array();
 	$skipped    = array();
 
 	foreach ( (array) $request->get_param( 'sources' ) as $url ) {
 		$url  = esc_url_raw( (string) $url, array( 'http', 'https' ) );
-		$key  = rankrush_redirect_key( $url );
+		$key  = rankrush_path_key( $url );
 		$skip = '';
 		if ( '' === $url || ! rankrush_is_this_site( $url ) ) {
 			$skip = 'not_this_site';

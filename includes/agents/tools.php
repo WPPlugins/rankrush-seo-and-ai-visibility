@@ -217,7 +217,7 @@ function rankrush_agent_get_product( $args ) {
 		$id = (int) wc_get_product_id_by_sku( sanitize_text_field( $args['sku'] ) );
 	}
 	if ( ! $id && ! empty( $args['url'] ) && is_string( $args['url'] ) ) {
-		$id = (int) url_to_postid( esc_url_raw( $args['url'] ) );
+		$id = rankrush_url_to_post( esc_url_raw( $args['url'] ) );
 	}
 	$product = $id ? wc_get_product( $id ) : null;
 	if ( $product && $product->is_type( 'variation' ) ) {

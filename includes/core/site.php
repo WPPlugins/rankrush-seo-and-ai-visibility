@@ -7,6 +7,7 @@
  *   rankrush_is_this_site() true when a URL is on this site's host (www. or not)
  *   rankrush_path_key()     a URL's path as a lookup key: lower case, decoded, no slashes at the ends, '' for home
  *   rankrush_url_to_term()  the term a URL of this site is the archive of, or null
+ *   rankrush_url_to_post()  the post whose own address IS a URL of this site (home page included), or 0
  *   rankrush_url_to_object() the post (home page included) or term a URL of this site shows, or null
  *   rankrush_server_value() one $_SERVER value of the current request, sanitized, '' when absent
  */
@@ -65,6 +66,36 @@ function rankrush_url_to_term( $url, $taxonomies ) {
 }
 
 /**
+ * The post whose own address is this URL of this site (the static front page for the home page), or 0.
+ *
+ * url_to_postid() alone guesses: a rewrite rule a theme added (/rulebook/<rule>/ served by the page /rulebook/), a
+ * page of a paged post (/post/2/) or a feed resolve to the parent post. Its answer is kept only when that post's
+ * permalink is the same address.
+ *
+ * @param string $url The URL.
+ */
+function rankrush_url_to_post( $url ) {
+	if ( ! rankrush_is_this_site( $url ) ) {
+		return 0;
+	}
+	$key = rankrush_path_key( $url );
+	// The home page, unless the URL names a post by query (?p=12, ?page_id=7): url_to_postid() reads those.
+	if ( '' === $key && '' === (string) wp_parse_url( $url, PHP_URL_QUERY ) ) {
+		return (int) get_option( 'page_on_front' );
+	}
+	$id = (int) url_to_postid( $url ); // structure-ok: the one guarded call, checked against the permalink below.
+	if ( $id <= 0 ) {
+		return 0;
+	}
+	// ?p= / ?page_id= on the home address names the post by id: nothing to guess.
+	if ( '' === $key ) {
+		return $id;
+	}
+	$link = get_permalink( $id );
+	return ( $link && rankrush_path_key( $link ) === $key ) ? $id : 0;
+}
+
+/**
  * What a URL of this site shows: a post of any type (the static front page for the home page), else a term of one of
  * $taxonomies.
  *
@@ -76,7 +107,7 @@ function rankrush_url_to_object( $url, $taxonomies ) {
 	if ( ! rankrush_is_this_site( $url ) ) {
 		return null;
 	}
-	$id = '' === rankrush_path_key( $url ) ? (int) get_option( 'page_on_front' ) : url_to_postid( $url );
+	$id = rankrush_url_to_post( $url );
 	if ( $id > 0 && get_post( $id ) ) {
 		return array(
 			'object' => 'post',

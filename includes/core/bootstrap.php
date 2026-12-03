@@ -41,6 +41,7 @@ require_once RANKRUSH_DIR . 'includes/redirects/admin.php';
 require_once RANKRUSH_DIR . 'includes/seo/terms.php';
 require_once RANKRUSH_DIR . 'includes/seo/terms-publish.php';
 require_once RANKRUSH_DIR . 'includes/seo/terms-box.php';
+require_once RANKRUSH_DIR . 'includes/seo/noindex.php';
 
 require_once RANKRUSH_DIR . 'includes/crawlers/match.php';
 require_once RANKRUSH_DIR . 'includes/crawlers/registry.php';

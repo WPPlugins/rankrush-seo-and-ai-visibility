@@ -140,6 +140,7 @@ function rankrush_render_term_box( $term, $taxonomy ) {
 					'desc_placeholder'  => $inherited['description'],
 					'slug'              => null,
 					'notice'            => '',
+					'hidden'            => rankrush_noindex_source( 'term', $term->term_id ),
 					'note'              => function () use ( $term, $guidance ) {
 						rankrush_render_page_note( rankrush_page_note( 'term', $term->term_id ), ! empty( $guidance ) );
 					},

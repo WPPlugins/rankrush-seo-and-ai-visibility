@@ -24,6 +24,7 @@ function rankrush_change_field_label( $field ) {
 		'meta_description'   => __( 'Meta description', 'rankrush-seo-and-ai-visibility' ),
 		'focus_keyword'      => __( 'Focus keyword', 'rankrush-seo-and-ai-visibility' ),
 		'keywords'           => __( 'Related keywords', 'rankrush-seo-and-ai-visibility' ),
+		'noindex'            => __( 'Hidden from search (1 = hidden)', 'rankrush-seo-and-ai-visibility' ),
 		'revision_sent'      => __( 'RankRush revision sent', 'rankrush-seo-and-ai-visibility' ),
 		'revision_published' => __( 'RankRush revision published', 'rankrush-seo-and-ai-visibility' ),
 		'redirect'           => __( 'Redirect to this page', 'rankrush-seo-and-ai-visibility' ),

@@ -138,6 +138,7 @@ function rankrush_render_box( $post ) {
 			'desc_placeholder'  => $inherited['description'],
 			'slug'              => $post->post_name,
 			'notice'            => $notice,
+			'hidden'            => rankrush_noindex_source( 'post', $post->ID ),
 			'note'              => function () use ( $post, $guidance ) {
 				rankrush_render_page_note( rankrush_page_note( 'post', $post->ID ), ! empty( $guidance ) );
 			},
@@ -158,7 +159,8 @@ function rankrush_render_box( $post ) {
  *     config, title, description, keyword, keywords, title_placeholder, desc_placeholder,
  *     slug      string, or null when the screen has its own slug field (a term's #slug),
  *     notice    why some checks are off ('' for none),
- *     note      callable printing the page's note from RankRush (status line + its Actions card, notes.php), or absent,
+ *     hidden    who hides the page from search (rankrush | yoast | rankmath, noindex.php), '' when nobody,
+ *     note     callable printing the page's note from RankRush (status line + its Actions card, notes.php), or absent,
  *     before    callable printing a section above the fields (a term's waiting revision), or absent,
  *     guidance  callable printing the From RankRush section, or absent.
  * }
@@ -176,6 +178,11 @@ function rankrush_render_box_markup( $args ) {
 		<?php
 		if ( ! empty( $args['note'] ) ) {
 			call_user_func( $args['note'] );
+		}
+		if ( ! empty( $args['hidden'] ) ) {
+			$by = 'rankrush' === $args['hidden'] ? 'RankRush' : ( $plugin_names[ $args['hidden'] ] ?? $args['hidden'] );
+			/* translators: %s: RankRush, Yoast SEO or Rank Math */
+			echo '<p class="rankrush-section rankrush-hidden">' . esc_html( sprintf( __( 'Hidden from search engines (set in %s): this page tells them not to index it.', 'rankrush-seo-and-ai-visibility' ), $by ) ) . '</p>';
 		}
 		if ( ! empty( $args['before'] ) ) {
 			call_user_func( $args['before'] );
@@ -272,7 +279,7 @@ function rankrush_render_post_guidance( $post, $guidance, $redirected_keys ) {
 								<?php
 								$url     = $link['url'];
 								$label   = trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' );
-								$page_id = url_to_postid( $url );
+								$page_id = rankrush_url_to_post( $url );
 								$edit    = ( $page_id && current_user_can( 'edit_post', $page_id ) ) ? get_edit_post_link( $page_id, 'raw' ) : '';
 								?>
 								<li data-redirect-key="<?php echo esc_attr( rankrush_path_key( $url ) ); ?>">

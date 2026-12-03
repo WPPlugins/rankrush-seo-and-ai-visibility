@@ -252,7 +252,7 @@ function rankrush_add_manual_redirect( $source, $target ) {
 	if ( '' === $target || ! rankrush_is_this_site( $target ) ) {
 		return new WP_Error( 'rankrush_not_this_site', __( 'A redirect can only point at a page of this site.', 'rankrush-seo-and-ai-visibility' ), array( 'status' => 400 ) );
 	}
-	$post_id = url_to_postid( $target );
+	$post_id = rankrush_url_to_post( $target );
 	if ( $post_id && 'publish' === get_post_status( $post_id ) ) {
 		return rankrush_insert_redirect(
 			$key,

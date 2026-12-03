@@ -83,7 +83,7 @@ function rankrush_rest_add_redirects( WP_REST_Request $request ) {
 			);
 			continue;
 		}
-		$from = url_to_postid( $url );
+		$from = rankrush_url_to_post( $url );
 		if ( $from && 'post' === $target['type'] && $from === $target['id'] ) {
 			$skip = 'same_page';
 		} elseif ( ! $from || 'publish' !== get_post_status( $from ) ) {

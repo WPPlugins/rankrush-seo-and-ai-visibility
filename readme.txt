@@ -4,7 +4,7 @@ Tags: seo, geo, ai search, meta description, redirects
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,8 @@ Sitemap (new in 0.8.0): your sitemap at /sitemap.xml, named in robots.txt, with 
 
 Page notes (new in 0.9.0): with a RankRush account connected, the top of the RankRush box on each page, post, product and category says which AI assistants cite that page and for which searches (so you know what not to break), and shows this week's RankRush action for the page: what to change and why.
 
+Hide pages from search (new in 0.10.0): with a RankRush account connected, RankRush can mark thin or duplicate pages, posts, products and categories as hidden from search engines. The page then tells them not to index it ("noindex, follow", through Yoast SEO or Rank Math when one is active) and leaves the sitemap. The RankRush box on the page says it is hidden and who set it.
+
 RankRush.ai is made by Rankrush Ltd, the company behind https://rankrush.ai.
 
 Everything above works on its own, without an account. A RankRush account (https://rankrush.ai) adds the other half: it measures whether ChatGPT, Gemini and Google's AI Overviews name your business, and writes the changes for your pages straight into this box.
@@ -54,7 +56,7 @@ This plugin does not call any outside service itself. The checks run in the brow
 If you connect the site to a RankRush account (https://rankrush.ai), the RankRush app reads and writes this site through the WordPress REST API, using an Application Password you create for it in your WordPress profile:
 
 * What it reads: your posts, pages, products, categories and tags, the RankRush fields on them, GET /wp-json/rankrush/v1/status (plugin version, WordPress version, which SEO plugin is active, the home, blog and shop page IDs), GET /wp-json/rankrush/v1/crawlers (the AI crawler counts described above), GET /wp-json/rankrush/v1/agents/calls (the AI agent questions described above), GET /wp-json/rankrush/v1/searches (the site search counts described above), GET /wp-json/rankrush/v1/ai-referrals (the AI visit counts described above) and GET /wp-json/rankrush/v1/changes (the change history described above, including the display name of the person on your site who made each change).
-* What it writes: the RankRush fields (SEO title, meta description, focus keyword, related keywords, instructions), draft copies of pages for you to review and publish, redirects, the list of AI crawlers to count with their published address ranges, whether the AI agent endpoint is on, and a short note per page (which AI assistants cite it and this week's suggested change).
+* What it writes: the RankRush fields (SEO title, meta description, focus keyword, related keywords, instructions, whether a page is hidden from search engines), draft copies of pages for you to review and publish, redirects, the list of AI crawlers to count with their published address ranges, whether the AI agent endpoint is on, and a short note per page (which AI assistants cite it and this week's suggested change).
 * When: only when you use RankRush on this site, for example when you send a revision or connect the site.
 
 You can stop it at any time by revoking the Application Password under Users › Profile. Nothing is shared with RankRush if you never connect the site.
@@ -111,6 +113,10 @@ They stop being served while the plugin is off, and come back when you activate 
 5. RankRush › AI crawlers: reads per day, per crawler and per page.
 
 == Changelog ==
+
+= 0.9.1 =
+* Hide a page from search: RankRush can mark a page or category noindex (it stays reachable and keeps passing links), applied through Yoast, Rank Math or WordPress itself and left out of the sitemap. The RankRush box says when a page is hidden and who hid it.
+* Fix: a redirect to a page your theme draws itself (for example a rule page under a parent page) now lands on that page, not its parent. Merging such a page no longer touches its parent.
 
 = 0.9.0 =
 * Page notes: the RankRush box on every page, post, product and category opens with which AI assistants cite the page and for which searches, and this week's RankRush action for it (what to change and why).
